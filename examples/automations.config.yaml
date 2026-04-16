@@ -1,0 +1,54 @@
+version: 1
+stateDir: .scheduler
+trustedPaths:
+  - ..
+
+jobs:
+  - id: repo-health-check
+    schedule: "*/15 * * * *"
+    cwd: ..
+    prompt: |
+      Inspect the repository in {{workspace.path}} and summarize any risky changes.
+    adapter:
+      type: mock
+      response: "mock repository health check completed"
+      writes:
+        - path: reports/latest-summary.txt
+          content: "mock repository health check completed\n"
+    hooks:
+      pre:
+        - name: collect-status
+          command: "git status --short > status.txt"
+      validate:
+        - name: confirm-report
+          command: "test -f reports/latest-summary.txt"
+      post:
+        - name: list-artifacts
+          command: "find . -maxdepth 2 -type f | sort > post-files.txt"
+    retries:
+      attempts: 2
+      backoffMs: 1000
+    retention:
+      days: 7
+    notifications:
+      - type: local-summary
+
+  - id: real-copilot-smoke
+    schedule: "0 * * * *"
+    cwd: ..
+    prompt: |
+      Reply with a short status line for scheduler smoke verification.
+    skills:
+      - update-skills
+    adapter:
+      type: cli
+      command: copilot
+      outputFormat: json
+      availableTools:
+        - view
+    concurrency:
+      policy: forbid
+    retention:
+      days: 3
+    notifications:
+      - type: local-summary

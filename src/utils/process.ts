@@ -52,14 +52,14 @@ export async function runShellCommand(options: {
       clearTimeout(timer);
       reject(error);
     });
-    child.on("close", async (exitCode) => {
+    child.on("close", (exitCode) => {
       if (finished) {
         return;
       }
       finished = true;
       clearTimeout(timer);
       const finishedAt = new Date();
-      await writeFile(
+      writeFile(
         options.logPath,
         JSON.stringify(
           {
@@ -75,14 +75,20 @@ export async function runShellCommand(options: {
           2,
         ),
         "utf8",
+      ).then(
+        () => {
+          resolve({
+            exitCode: exitCode ?? -1,
+            stdout,
+            stderr,
+            startedAt,
+            finishedAt,
+          });
+        },
+        (error: unknown) => {
+          reject(error as Error);
+        },
       );
-      resolve({
-        exitCode: exitCode ?? -1,
-        stdout,
-        stderr,
-        startedAt,
-        finishedAt,
-      });
     });
   });
 }

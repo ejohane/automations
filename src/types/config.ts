@@ -16,6 +16,9 @@ export interface CliAdapterConfig {
   command: string;
   outputFormat: "json" | "text";
   availableTools: string[];
+  allowAllTools?: boolean;
+  allowAllPaths?: boolean;
+  allowAllUrls?: boolean;
 }
 
 export interface MockAdapterWrite {

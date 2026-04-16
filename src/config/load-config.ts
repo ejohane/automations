@@ -56,6 +56,9 @@ const adapterSchema = z.discriminatedUnion("type", [
       command: z.string().min(1).default("copilot"),
       outputFormat: z.enum(["json", "text"]).default("json"),
       availableTools: z.array(z.string().min(1)).default([]),
+      allowAllTools: z.boolean().default(false),
+      allowAllPaths: z.boolean().default(false),
+      allowAllUrls: z.boolean().default(false),
     })
     .strict(),
   z

@@ -50,7 +50,7 @@ class MockCopilotAdapter implements CopilotAdapter {
   public async run(context: CopilotRunContext): Promise<CopilotRunResult> {
     const transcriptPath = join(
       context.workspace.artifactsDir,
-      `copilot-${randomUUID()}.jsonl`,
+      `copilot-${randomUUID()}.json`,
     );
     const startedAt = new Date();
     for (const write of this.job.adapter.type === "mock" ? this.job.adapter.writes : []) {
@@ -93,18 +93,24 @@ class CliCopilotAdapter implements CopilotAdapter {
       throw new Error("CLI adapter configuration is invalid");
     }
 
-    const transcriptPath = join(context.workspace.artifactsDir, "copilot.jsonl");
+    const transcriptPath = join(context.workspace.artifactsDir, "copilot.json");
     const args = [
       "--prompt",
       context.prompt,
-      "--allow-all-tools",
-      "--allow-all-paths",
-      "--allow-all-urls",
       "--add-dir",
       context.workspace.path,
       "--silent",
       "--no-color",
     ];
+    if (adapter.allowAllTools) {
+      args.push("--allow-all-tools");
+    }
+    if (adapter.allowAllPaths) {
+      args.push("--allow-all-paths");
+    }
+    if (adapter.allowAllUrls) {
+      args.push("--allow-all-urls");
+    }
     if (this.job.agent) {
       args.push("--agent", this.job.agent);
     }

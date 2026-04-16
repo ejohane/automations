@@ -38,7 +38,7 @@ Use `--dry-run` with `run` or `run-due` to validate schedules, config loading, l
 Run due-job evaluation every minute:
 
 ```cron
-* * * * * cd /path/to/repo && /usr/bin/env node dist/cli/index.js run-due --config /path/to/repo/automations.config.yaml >> /path/to/repo/.scheduler/cron.log 2>&1
+* * * * * cd /path/to/repo && /usr/bin/env node dist/src/cli/index.js run-due --config /path/to/repo/automations.config.yaml >> /path/to/repo/.scheduler/cron.log 2>&1
 ```
 
 ## Artifacts and state

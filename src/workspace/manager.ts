@@ -16,12 +16,17 @@ export async function prepareWorkspace(options: {
   const artifactsDir = join(options.stateDir, "artifacts", options.runId);
   const metadataPath = join(workspaceRoot, "workspace.json");
   let workspacePath = join(workspaceRoot, "workspace");
+  let tempRoot: string | undefined;
 
   await mkdir(workspaceRoot, { recursive: true });
   await mkdir(artifactsDir, { recursive: true });
 
   let type: WorkspaceHandle["type"] = "copy";
   if (canCreateGitWorktree(options.job.cwd)) {
+    if (isNestedPath(workspacePath, options.job.cwd)) {
+      tempRoot = await mkdtemp(join(tmpdir(), "scheduler-workspace-"));
+      workspacePath = join(tempRoot, "workspace");
+    }
     const head = execFileSync("git", ["-C", options.job.cwd, "rev-parse", "HEAD"], {
       encoding: "utf8",
     }).trim();
@@ -35,18 +40,28 @@ export async function prepareWorkspace(options: {
   } else {
     if (isNestedPath(workspacePath, options.job.cwd)) {
       const copyRoot = await mkdtemp(join(tmpdir(), "scheduler-workspace-"));
-      workspacePath = join(copyRoot, "workspace");
+      workspacePath = copyRoot;
     }
     await BunFsCopy.copy(options.job.cwd, workspacePath);
   }
 
-  const metadata = {
+  const metadata: {
+    createdAt: string;
+    runId: string;
+    sourcePath: string;
+    workspacePath: string;
+    type: string;
+    tempRoot?: string;
+  } = {
     createdAt: options.now.toISOString(),
     runId: options.runId,
     sourcePath: options.job.cwd,
     workspacePath,
     type,
   };
+  if (tempRoot !== undefined) {
+    metadata.tempRoot = tempRoot;
+  }
   await writeFile(metadataPath, JSON.stringify(metadata, null, 2), "utf8");
 
   return {
@@ -104,6 +119,9 @@ export async function cleanupExpiredWorkspaces(options: {
           ["-C", metadata.sourcePath, "worktree", "remove", "--force", metadata.workspacePath],
           { stdio: "ignore" },
         );
+        if (metadata.tempRoot) {
+          await rm(metadata.tempRoot, { recursive: true, force: true });
+        }
       } else if (
         metadata?.workspacePath &&
         metadata.workspacePath !== join(entry.path, "workspace")
@@ -189,7 +207,7 @@ async function listDirsIfPresent(
 
 async function readMetadataIfPresent(
   path: string,
-): Promise<{ type?: string; workspacePath?: string; sourcePath?: string } | undefined> {
+): Promise<{ type?: string; workspacePath?: string; sourcePath?: string; tempRoot?: string } | undefined> {
   try {
     return await BunFsCopy.readJson(path);
   } catch (error) {
